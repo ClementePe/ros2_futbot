@@ -1,0 +1,93 @@
+From 8024378fcc4a8bd042c784853ed0cc32c686cb6c Mon Sep 17 00:00:00 2001
+From: ClementePe <cperezfuen@uc.cl>
+Date: Fri, 20 Nov 2026 13:42:10 -0300
+Subject: [PATCH] Pico: opcion MOSTRAR_ORDENES para ver en Thonny las ordenes
+ recibidas
+
+Con MOSTRAR_ORDENES = True en secretos.py, la consola muestra las ordenes que llegan
+(como mucho ~3 lineas por segundo, siempre con el valor final), las patadas y cuando
+actua el watchdog. Por defecto esta desactivada: el comportamiento no cambia.
+---
+ pico/main.py             | 23 +++++++++++++++++++++++
+ pico/secretos_ejemplo.py |  4 ++++
+ 2 files changed, 27 insertions(+)
+
+diff --git a/pico/main.py b/pico/main.py
+index 539a308..1610a16 100644
+--- a/pico/main.py
++++ b/pico/main.py
+@@ -12,6 +12,8 @@ Protocolo: lineas de texto "vl,vr,sol,rod\n" (framing por \n). Sin cambios.
+ Si no llega ningun mensaje nuevo en WATCHDOG_MS, el robot se detiene solo.
+ Si no llega nada en DESCONECTAR_MS, se cierra esa conexion y se vuelve a esperar otra
+ (asi una conexion "muerta" por un corte de Wi-Fi no deja al Pico bloqueado).
++Con MOSTRAR_ORDENES = True (en secretos.py) la consola de Thonny muestra las ordenes que
++llegan (como mucho ~3 lineas por segundo), las patadas y cuando actua el watchdog.
+ """
+ 
+ import network
+@@ -41,6 +43,8 @@ HOTSPOT_PASSWORD = _cfg("HOTSPOT_PASSWORD", "")
+ IP_FIJA = _cfg("IP_FIJA", None)            # p. ej. ("172.20.10.12", "255.255.255.240", "172.20.10.1", "8.8.8.8")
+ HOSTNAME = _cfg("HOSTNAME", "futbot-pico")
+ PAIS = _cfg("PAIS", "CL")
++MOSTRAR_ORDENES = _cfg("MOSTRAR_ORDENES", False)   # True: ver en Thonny lo que llega (pruebas, demos)
++MOSTRAR_CADA_MS = 300
+ 
+ SERVER_PORT = 8080
+ 
+@@ -121,6 +125,10 @@ def run_server(wlan):
+         buf = b""
+         prev_sol = 0
+         last_msg_ms = time.ticks_ms()
++        ultima = None            # ultima orden recibida (vl, vr, sol, rod)
++        mostrada = None          # ultima orden escrita en la consola
++        t_mostrada = time.ticks_ms()
++        watchdog_avisado = False
+ 
+         while True:
+             hw.kick_update()
+@@ -128,6 +136,10 @@ def run_server(wlan):
+             sin_mensajes = time.ticks_diff(time.ticks_ms(), last_msg_ms)
+             if sin_mensajes > WATCHDOG_MS:
+                 hw.stop_all()
++                if MOSTRAR_ORDENES and not watchdog_avisado:
++                    print("Watchdog: {} ms sin ordenes -> motores detenidos".format(WATCHDOG_MS))
++                    watchdog_avisado = True
++                    ultima = mostrada = None
+             if sin_mensajes > DESCONECTAR_MS:
+                 print("Sin mensajes por {} ms: se cierra la conexion".format(DESCONECTAR_MS))
+                 break
+@@ -161,8 +173,19 @@ def run_server(wlan):
+                     hw.set_rodillo(rod_val)   # rod ahora es duty (0-100), no solo on/off
+                     if sol_val and not prev_sol:
+                         hw.kick()
++                        if MOSTRAR_ORDENES:
++                            print("<- PATADA")
+                     prev_sol = sol_val
+                     last_msg_ms = time.ticks_ms()
++                    ultima = (vl, vr, sol_val, rod_val)
++                    watchdog_avisado = False
++
++            # Solo se anota lo que de verdad se escribio: asi siempre aparece el valor final.
++            if (MOSTRAR_ORDENES and ultima is not None and ultima != mostrada
++                    and time.ticks_diff(time.ticks_ms(), t_mostrada) >= MOSTRAR_CADA_MS):
++                print("<- vl={} vr={} sol={} rod={}".format(*ultima))
++                mostrada = ultima
++                t_mostrada = time.ticks_ms()
+ 
+         hw.stop_all()
+         hw.led_verde.off()
+diff --git a/pico/secretos_ejemplo.py b/pico/secretos_ejemplo.py
+index 43c88cb..64914e9 100644
+--- a/pico/secretos_ejemplo.py
++++ b/pico/secretos_ejemplo.py
+@@ -15,3 +15,7 @@ IP_FIJA = ("172.20.10.12", "255.255.255.240", "172.20.10.1", "8.8.8.8")
+ 
+ HOSTNAME = "futbot-pico"
+ PAIS = "CL"
++
++# True = la consola de Thonny muestra las ordenes que llegan ("<- vl=31 vr=31 sol=0 rod=0"),
++# las patadas y el watchdog. Util para probar sin el robot y para las demos.
++MOSTRAR_ORDENES = False
+-- 
+2.43.0
+

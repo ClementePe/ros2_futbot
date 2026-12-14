@@ -1,0 +1,239 @@
+From 66d7a27fae7f13c2ff81ecd9d6402689c350c26d Mon Sep 17 00:00:00 2001
+From: ros2_futbot <ros2_futbot@example.com>
+Date: Tue, 17 Nov 2026 01:39:13 -0300
+Subject: [PATCH] Pico en la zona Wi-Fi (modo hotspot) para ROS 2 + reconexion
+ limpia
+
+- pico/main.py: MODO_RED 'hotspot' (se conecta a la red existente, IP fija opcional,
+  sin ahorro de energia) o 'ap' (FutBot_1, como antes, por defecto si no hay secretos.py).
+  Cierra conexiones sin mensajes por 3 s y reconecta el Wi-Fi si se pierde.
+  hw.py y el protocolo vl,vr,sol,rod no cambian.
+- pico/secretos_ejemplo.py: plantilla de red y clave (secretos.py va en .gitignore).
+- wasd/client.py: IP del robot configurable con la variable FUTBOT_IP.
+---
+ .gitignore               |   4 ++
+ pico/main.py             | 102 ++++++++++++++++++++++++++++++++++-----
+ pico/secretos_ejemplo.py |  17 +++++++
+ wasd/client.py           |   7 ++-
+ 4 files changed, 117 insertions(+), 13 deletions(-)
+ create mode 100644 .gitignore
+ create mode 100644 pico/secretos_ejemplo.py
+
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..09920ce
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,4 @@
++# Claves de la red Wi-Fi del Pico (ver pico/secretos_ejemplo.py)
++pico/secretos.py
++__pycache__/
++*.pyc
+diff --git a/pico/main.py b/pico/main.py
+index 8010b37..539a308 100644
+--- a/pico/main.py
++++ b/pico/main.py
+@@ -1,10 +1,17 @@
+ """
+-El Pico crea su propia red WiFi (Access Point) y hace de servidor TCP.
+-El PC se conecta directo a esa red (sin router de por medio) y corre
+-pc/main.py.
++El Pico hace de servidor TCP para recibir las ordenes de movimiento.
+ 
+-Protocolo: lineas de texto "vl,vr,sol,rod\n" (framing por \n).
++Dos modos de red (MODO_RED, en secretos.py):
++  "hotspot"  el Pico se CONECTA a una red existente (la zona Wi-Fi del iPhone), la misma
++             en la que estan la Raspberry Pi 4 y el PC. Es el modo para ROS 2: el nodo
++             /puente_pico de la Raspberry se conecta a <IP del Pico>:8080.
++  "ap"       el Pico crea su propia red (FutBot_1, 192.168.4.1), como antes. Sirve para
++             el control WASD sin Raspberry (wasd/main_no_camera.py).
++
++Protocolo: lineas de texto "vl,vr,sol,rod\n" (framing por \n). Sin cambios.
+ Si no llega ningun mensaje nuevo en WATCHDOG_MS, el robot se detiene solo.
++Si no llega nada en DESCONECTAR_MS, se cierra esa conexion y se vuelve a esperar otra
++(asi una conexion "muerta" por un corte de Wi-Fi no deja al Pico bloqueado).
+ """
+ 
+ import network
+@@ -12,11 +19,33 @@ import socket
+ import time
+ import hw
+ 
++try:
++    import secretos            # secretos.py: red y clave (NO se sube a git, ver secretos_ejemplo.py)
++except ImportError:
++    secretos = None
++
++
++def _cfg(nombre, defecto):
++    return getattr(secretos, nombre, defecto) if secretos else defecto
++
++
++MODO_RED = _cfg("MODO_RED", "ap")          # "hotspot" o "ap"
++
++# Modo "ap" (igual que antes)
+ AP_SSID = "FutBot_1"
+ AP_PASSWORD = "futbot123"   # minimo 8 caracteres (WPA2)
++
++# Modo "hotspot"
++HOTSPOT_SSID = _cfg("HOTSPOT_SSID", "")
++HOTSPOT_PASSWORD = _cfg("HOTSPOT_PASSWORD", "")
++IP_FIJA = _cfg("IP_FIJA", None)            # p. ej. ("172.20.10.12", "255.255.255.240", "172.20.10.1", "8.8.8.8")
++HOSTNAME = _cfg("HOSTNAME", "futbot-pico")
++PAIS = _cfg("PAIS", "CL")
++
+ SERVER_PORT = 8080
+ 
+ WATCHDOG_MS = 500
++DESCONECTAR_MS = 3000
+ RECV_TIMEOUT_S = 0.1
+ 
+ 
+@@ -31,17 +60,62 @@ def start_ap():
+     return ap
+ 
+ 
+-def run_server():
++def start_hotspot():
++    """Se conecta a la red de la zona Wi-Fi. Parpadea el LED mientras espera."""
++    try:
++        network.country(PAIS)
++    except Exception:
++        pass
++    try:
++        network.hostname(HOSTNAME)
++    except Exception:
++        pass
++    sta = network.WLAN(network.STA_IF)
++    sta.active(True)
++    try:
++        sta.config(pm=0xa11140)   # sin ahorro de energia: menos retraso en cada mensaje
++    except Exception:
++        pass
++    while not sta.isconnected():
++        print("Conectando a la red '{}' ...".format(HOTSPOT_SSID))
++        sta.connect(HOTSPOT_SSID, HOTSPOT_PASSWORD)
++        for _ in range(100):                 # hasta 10 s por intento
++            if sta.isconnected():
++                break
++            hw.led.toggle()
++            time.sleep(0.1)
++    if IP_FIJA:
++        sta.ifconfig(IP_FIJA)
++    hw.led.on()
++    print("Conectado a '{}'. IP del Pico: {}".format(HOTSPOT_SSID, sta.ifconfig()[0]))
++    return sta
++
++
++def start_network():
++    if MODO_RED == "hotspot":
++        return start_hotspot()
++    return start_ap()
++
++
++def run_server(wlan):
+     server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+     server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+     server_socket.bind(("0.0.0.0", SERVER_PORT))
+     server_socket.listen(1)
+-    print("Esperando al PC en el puerto", SERVER_PORT)
++    server_socket.settimeout(1.0)   # accept() no bloquea para siempre: permite revisar el Wi-Fi
++    print("Esperando conexion en el puerto", SERVER_PORT)
+ 
+     while True:
+-        conn, addr = server_socket.accept()
++        try:
++            conn, addr = server_socket.accept()
++        except OSError:
++            # Nadie se conecto en 1 s. En modo hotspot, si se perdio la red, reconectar.
++            if MODO_RED == "hotspot" and not wlan.isconnected():
++                hw.stop_all()
++                wlan = start_hotspot()
++            continue
+         conn.settimeout(RECV_TIMEOUT_S)
+-        print("PC conectado desde", addr)
++        print("Conectado desde", addr)
+         hw.led_verde.on()
+ 
+         buf = b""
+@@ -51,8 +125,12 @@ def run_server():
+         while True:
+             hw.kick_update()
+ 
+-            if time.ticks_diff(time.ticks_ms(), last_msg_ms) > WATCHDOG_MS:
++            sin_mensajes = time.ticks_diff(time.ticks_ms(), last_msg_ms)
++            if sin_mensajes > WATCHDOG_MS:
+                 hw.stop_all()
++            if sin_mensajes > DESCONECTAR_MS:
++                print("Sin mensajes por {} ms: se cierra la conexion".format(DESCONECTAR_MS))
++                break
+ 
+             try:
+                 chunk = conn.recv(256)
+@@ -60,7 +138,7 @@ def run_server():
+                 chunk = None
+ 
+             if chunk == b"":
+-                print("PC desconectado")
++                print("Desconectado")
+                 break
+ 
+             if chunk:
+@@ -93,9 +171,9 @@ def run_server():
+ 
+ def main():
+     hw.stop_all()
+-    start_ap()
++    wlan = start_network()
+     try:
+-        run_server()
++        run_server(wlan)
+     finally:
+         hw.stop_all()
+ 
+diff --git a/pico/secretos_ejemplo.py b/pico/secretos_ejemplo.py
+new file mode 100644
+index 0000000..43c88cb
+--- /dev/null
++++ b/pico/secretos_ejemplo.py
+@@ -0,0 +1,17 @@
++# secretos_ejemplo.py -> copiar como secretos.py, completar y subirlo a la Pico.
++# secretos.py NO se sube a git (esta en .gitignore): tiene la clave de la red.
++
++MODO_RED = "hotspot"            # "hotspot" = conectarse a la zona Wi-Fi (ROS 2)
++                                # "ap"      = crear la red FutBot_1 (control WASD sin Raspberry)
++
++HOTSPOT_SSID = "Nombre de la zona Wi-Fi"      # tal cual aparece en el iPhone (Ajustes > General > Informacion > Nombre)
++HOTSPOT_PASSWORD = "clave de la zona Wi-Fi"
++
++# IP fija del Pico dentro de la zona Wi-Fi del iPhone (red 172.20.10.0/28, puerta 172.20.10.1).
++# El iPhone reparte las IP desde la .2 hacia arriba; la .12 queda libre si hay pocos equipos.
++# Debe ser la misma que ip_pico en futbot/config/parametros.yaml (seccion puente_pico).
++# None = la que entregue el iPhone (se ve en la consola de Thonny al arrancar).
++IP_FIJA = ("172.20.10.12", "255.255.255.240", "172.20.10.1", "8.8.8.8")
++
++HOSTNAME = "futbot-pico"
++PAIS = "CL"
+diff --git a/wasd/client.py b/wasd/client.py
+index 5034e8f..7764bf2 100644
+--- a/wasd/client.py
++++ b/wasd/client.py
+@@ -5,9 +5,14 @@ socket. Protocolo: "vl,vr,sol,rod\n" (vl/vr duty -100..100, sol 0/1,
+ rod duty rodillo 0..100).
+ """
+ 
++import os
+ import socket
+ 
+-ROBOT_IP = "192.168.4.1"   # IP por defecto del AP de MicroPython
++# IP del robot. Por defecto la del AP de MicroPython (modo "ap" del Pico).
++# En modo "hotspot" usar la IP del Pico en la zona Wi-Fi, por ejemplo:
++#     set FUTBOT_IP=172.20.10.12        (CMD de Windows)
++#     export FUTBOT_IP=172.20.10.12     (Linux / macOS)
++ROBOT_IP = os.environ.get("FUTBOT_IP", "192.168.4.1")
+ ROBOT_PORT = 8080
+ 
+ 
+-- 
+2.43.0
+

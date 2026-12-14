@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="840" viewBox="0 0 1320 840" font-family="DejaVu Sans, Arial, sans-serif">
+  <defs>
+    <marker id="aT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1b7f8c"/>
+    </marker>
+    <marker id="aB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8a6a2f"/>
+    </marker>
+    <style>
+      .t  { fill:#ffffff; font-weight:bold; font-size:17px; text-anchor:middle; }
+      .s  { fill:#ffffff; font-size:12.5px; text-anchor:middle; }
+      .pill { fill:#ffffff; stroke:#1b7f8c; stroke-width:2; }
+      .pt { fill:#145e68; font-family:"DejaVu Sans Mono", monospace; font-weight:bold; font-size:12.5px; text-anchor:middle; }
+      .lnT { stroke:#1b7f8c; stroke-width:2.6; fill:none; }
+      .lnB { stroke:#8a6a2f; stroke-width:2.6; fill:none; }
+      .lab { fill:#6b5326; font-size:12px; }
+      .mono { fill:#6b5326; font-family:"DejaVu Sans Mono", monospace; font-size:12px; }
+      .nota { fill:#5b6b7a; font-size:12px; }
+      .sub { fill:#4a6178; font-weight:bold; font-size:14px; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1320" height="840" fill="#ffffff"/>
+
+  <!-- ================= HARDWARE ================= -->
+  <rect x="20" y="20" width="330" height="800" rx="16" fill="#f6f1e9" stroke="#e2dccf"/>
+  <text x="42" y="58" font-size="22" font-weight="bold" fill="#7a5a26">Hardware</text>
+
+  <rect x="45" y="95" width="280" height="100" rx="12" fill="#7a5a26"/>
+  <text class="t" x="185" y="128">Cámara cenital</text>
+  <text class="s" x="185" y="151">webcam fija en el techo</text>
+  <text class="s" x="185" y="170">ve toda la cancha · USB al PC</text>
+
+  <!-- Leyenda -->
+  <rect x="45" y="230" width="280" height="235" rx="12" fill="#ffffff" stroke="#e2dccf"/>
+  <text x="62" y="258" font-size="14" font-weight="bold" fill="#6b5326">Leyenda</text>
+  <line x1="62" y1="282" x2="112" y2="282" class="lnT" marker-end="url(#aT)"/>
+  <text x="124" y="286" class="nota">tópico de ROS 2</text>
+  <line x1="62" y1="306" x2="112" y2="306" class="lnB" marker-end="url(#aB)"/>
+  <text x="124" y="310" class="nota">cable (USB / CSI / señales)</text>
+  <line x1="62" y1="330" x2="112" y2="330" class="lnB" stroke-dasharray="1 6" stroke-linecap="round" stroke-width="3.4" marker-end="url(#aB)"/>
+  <text x="124" y="334" class="nota">Wi‑Fi (TCP)</text>
+  <line x1="62" y1="354" x2="112" y2="354" class="lnT" stroke-dasharray="7 5" marker-end="url(#aT)"/>
+  <text x="124" y="358" class="nota">opcional</text>
+  <rect x="62" y="367" width="40" height="22" rx="5" fill="#1b7f8c"/>
+  <text x="114" y="382" class="nota">nodo existente (se reutiliza)</text>
+  <rect x="62" y="398" width="40" height="22" rx="5" fill="#1e3a5f"/>
+  <text x="114" y="413" class="nota">nodo nuevo</text>
+  <rect x="62" y="429" width="40" height="20" rx="10" class="pill"/>
+  <text x="114" y="444" class="nota">tópico</text>
+
+  <rect x="45" y="500" width="280" height="95" rx="12" fill="#8f6c33"/>
+  <text class="t" x="185" y="532">Cámara frontal</text>
+  <text class="s" x="185" y="555">Camera Module 2 (imx219), en el robot</text>
+  <text class="s" x="185" y="574">cinta CSI a la Raspberry Pi 4</text>
+
+  <rect x="45" y="605" width="280" height="90" rx="12" fill="#a48244"/>
+  <text class="t" x="185" y="634">Raspberry Pi Pico W</text>
+  <text class="s" x="185" y="656">código del equipo · 2 × TB6612</text>
+  <text class="s" x="185" y="675">servidor TCP :8080 · para a 500 ms</text>
+
+  <rect x="45" y="725" width="280" height="80" rx="12" fill="#b8a07a"/>
+  <text class="t" x="185" y="754">Motores</text>
+  <text class="s" x="185" y="776">2 ruedas N20 con encoder</text>
+  <text class="s" x="185" y="795">rodillo (dribbler) · pateador</text>
+
+  <!-- Pico <-> motores -->
+  <line x1="150" y1="696" x2="150" y2="722" class="lnB" marker-end="url(#aB)"/>
+  <text x="96" y="714" class="lab">PWM</text>
+  <line x1="240" y1="724" x2="240" y2="698" class="lnB" stroke-dasharray="5 4" marker-end="url(#aB)"/>
+  <text x="256" y="715" class="lab">encoders</text>
+
+  <!-- ================= ROS 2 ================= -->
+  <rect x="370" y="20" width="930" height="800" rx="16" fill="#eef3f8" stroke="#d5e0ea"/>
+  <text x="392" y="58" font-size="22" font-weight="bold" fill="#1e3a5f">ROS 2 (Jazzy)</text>
+
+  <!-- PC -->
+  <rect x="390" y="75" width="890" height="360" rx="12" fill="#f8fbfd" stroke="#9fb3c8" stroke-dasharray="6 5"/>
+  <text x="406" y="98" class="sub">PC junto a la cancha</text>
+
+  <!-- Raspberry Pi 4 -->
+  <rect x="390" y="480" width="890" height="325" rx="12" fill="#f8fbfd" stroke="#9fb3c8" stroke-dasharray="6 5"/>
+  <text x="406" y="793" class="sub">Raspberry Pi 4 (FutBot2000B, 172.20.10.3) · a bordo</text>
+
+  <!-- Wi-Fi -->
+  <text x="905" y="463" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#4a6178">Wi‑Fi zona iPhone · ROS 2 / DDS · mismo ROS_DOMAIN_ID</text>
+
+  <!-- conexiones (se dibujan antes que nodos y tópicos) -->
+  <!-- cámara cenital -> /camara_cenital -->
+  <line x1="325" y1="147" x2="418" y2="147" class="lnB" marker-end="url(#aB)"/>
+  <text x="378" y="139" class="lab" text-anchor="middle">USB</text>
+  <!-- /camara_cenital -> /percepcion -->
+  <line x1="630" y1="148" x2="1028" y2="148" class="lnT" marker-end="url(#aT)"/>
+  <!-- /percepcion -> /controlador -->
+  <line x1="1140" y1="195" x2="1140" y2="288" class="lnT" marker-end="url(#aT)"/>
+  <!-- /controlador -> /cmd_vel -> /puente_pico -->
+  <path d="M1140,390 V642 H962" class="lnT" marker-end="url(#aT)"/>
+  <!-- cámara frontal -> /camara_frontal -->
+  <line x1="325" y1="547" x2="418" y2="547" class="lnB" marker-end="url(#aB)"/>
+  <text x="378" y="539" class="lab" text-anchor="middle">CSI</text>
+  <!-- /camara_frontal -> /visor -->
+  <line x1="525" y1="505" x2="525" y2="382" class="lnT" marker-end="url(#aT)"/>
+  <!-- /puente_pico <-> Pico -->
+  <line x1="700" y1="642" x2="328" y2="642" class="lnB" stroke-dasharray="1 7" stroke-linecap="round" stroke-width="3.6" marker-end="url(#aB)"/>
+  <text x="514" y="616" class="lab" text-anchor="middle" font-weight="bold">Wi‑Fi · TCP 172.20.10.12:8080</text>
+  <text x="514" y="668" class="mono" text-anchor="middle">"vl,vr,sol,rod\n"  20 veces/s</text>
+  <text x="514" y="686" class="lab" text-anchor="middle">(% de PWM, como el WASD)</text>
+  <!-- /puente_pico -> /ruedas/rpm -->
+  <line x1="830" y1="589" x2="830" y2="545" class="lnT" stroke-dasharray="7 5" marker-end="url(#aT)"/>
+  <!-- /patear, /rodillo -> /puente_pico -->
+  <path d="M1012,735 H985 V682 H962" class="lnT" marker-end="url(#aT)"/>
+  <line x1="1122" y1="735" x2="1146" y2="735" class="lnT"/>
+
+  <!-- nodos -->
+  <rect x="420" y="105" width="210" height="85" rx="12" fill="#1b7f8c"/>
+  <text class="t" x="525" y="138">/camara_cenital</text>
+  <text class="s" x="525" y="160">camara_usb.py</text>
+  <text class="s" x="525" y="178">cámara cenital</text>
+
+  <rect x="1030" y="100" width="220" height="95" rx="12" fill="#1b7f8c"/>
+  <text class="t" x="1140" y="132">/percepcion</text>
+  <text class="s" x="1140" y="154">vision.py · HSV (E2)</text>
+  <text class="s" x="1140" y="173">corrige el paralaje</text>
+
+  <rect x="1030" y="290" width="220" height="100" rx="12" fill="#1b7f8c"/>
+  <text class="t" x="1140" y="326">/controlador</text>
+  <text class="s" x="1140" y="349">rutinas.py</text>
+  <text class="s" x="1140" y="368">PID (E3/E4)</text>
+
+  <rect x="420" y="300" width="210" height="80" rx="12" fill="#4a9aa5"/>
+  <text class="t" x="525" y="333">/visor</text>
+  <text class="s" x="525" y="356">ver la cámara frontal</text>
+
+  <text x="660" y="324" class="nota">ros2 topic pub · demo_cmd · teclado</text>
+  <text x="660" y="342" class="nota">también pueden publicar /cmd_vel</text>
+  <text x="660" y="372" class="nota">rviz2 · ros2 bag: ver y grabar cualquier tópico</text>
+
+  <rect x="420" y="505" width="210" height="85" rx="12" fill="#1b7f8c"/>
+  <text class="t" x="525" y="538">/camara_frontal</text>
+  <text class="s" x="525" y="560">camera_rpil_ros</text>
+  <text class="s" x="525" y="578">(libcamera, ~/ros2_ws)</text>
+
+  <rect x="700" y="590" width="262" height="105" rx="12" fill="#1e3a5f"/>
+  <text class="t" x="831" y="622">/puente_pico</text>
+  <text class="s" x="831" y="645">cliente TCP de la Pico W</text>
+  <text class="s" x="831" y="664">cinematica.py: m/s → % PWM</text>
+  <text class="s" x="831" y="683">rampa y trim (como el WASD)</text>
+
+  <!-- tópicos -->
+  <rect x="680" y="131" width="300" height="34" rx="17" class="pill"/>
+  <text x="830" y="153" class="pt">/camara_cenital/image_raw</text>
+
+  <rect x="1040" y="208" width="200" height="30" rx="15" class="pill"/>
+  <text x="1140" y="228" class="pt">/percepcion/robot</text>
+  <rect x="1040" y="246" width="200" height="30" rx="15" class="pill"/>
+  <text x="1140" y="266" class="pt">/percepcion/pelota</text>
+
+  <rect x="1080" y="525" width="120" height="32" rx="16" class="pill"/>
+  <text x="1140" y="546" class="pt">/cmd_vel</text>
+
+  <rect x="370" y="440" width="310" height="30" rx="15" class="pill"/>
+  <text x="525" y="460" class="pt">/camara_frontal/image_raw/compressed</text>
+
+  <rect x="740" y="515" width="180" height="30" rx="15" class="pill" stroke-dasharray="6 4"/>
+  <text x="830" y="535" class="pt">/ruedas/duty</text>
+
+  <rect x="1012" y="721" width="110" height="28" rx="14" class="pill"/>
+  <text x="1067" y="740" class="pt">/patear</text>
+  <rect x="1146" y="721" width="110" height="28" rx="14" class="pill"/>
+  <text x="1201" y="740" class="pt">/rodillo</text>
+  <text x="1134" y="772" class="nota" text-anchor="middle">ros2 topic pub (pruebas manuales;</text>
+  <text x="1134" y="789" class="nota" text-anchor="middle">las rutinas se ven después)</text>
+</svg>

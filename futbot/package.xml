@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>futbot</name>
+  <version>1.1.0</version>
+  <description>
+    Futbot 2000 real con ROS 2 Jazzy: camara cenital y percepcion HSV (E2), rutinas con PID
+    (E3/E4) en el PC; puente Wi-Fi (TCP) con la Pico W del equipo y camara frontal
+    (Camera Module 2 con camera_rpil_ros) en la Raspberry Pi 4.
+    Reutiliza la logica del paquete de simulacion futbol_webots.
+  </description>
+  <maintainer email="todo@todo.com">TODO</maintainer>
+  <license>Apache-2.0</license>
+
+  <depend>rclpy</depend>
+  <depend>geometry_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>rcl_interfaces</depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+
+  <!-- Python del sistema (apt) -->
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <!-- simple-pid (E3) se instala con pip; si falta, pid.py usa un PID interno equivalente -->
+  <!-- Camara frontal (solo Raspberry, robot.launch.py camara:=csi): camera_rpil_ros, compilado
+       aparte en ~/ros2_ws (no esta en apt, por eso no figura como dependencia) -->
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

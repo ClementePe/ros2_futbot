@@ -1,0 +1,153 @@
+# Parametros de todos los nodos de futbot (robot REAL).
+# Los dos launch cargan este mismo archivo: pc.launch.py usa las secciones del PC y
+# robot.launch.py las de la Raspberry Pi 4. Tras editarlo NO hace falta recompilar
+# (con --symlink-install). Tambien se pueden cambiar en caliente: ros2 param set /controlador kp_ang 0.06
+#
+# OJO con los tipos: un valor declarado como texto va entre comillas ("0"), uno decimal con punto (1.0).
+
+# =============================== PC junto a la cancha ===============================
+camara_cenital:
+  ros__parameters:
+    # Webcam del techo: "0", "1"... o "/dev/video0" (ver: v4l2-ctl --list-devices).
+    # En WSL (sin drivers de webcam) usar herramientas/camara_windows.py y poner aqui:
+    #   dispositivo: "http://localhost:8081/video"
+    # (pc.launch.py toma este valor por defecto; camara:=... lo cambia solo para ese lanzamiento)
+    dispositivo: "0"
+    topic: "/camara_cenital/image_raw"
+    comprimir: false               # no sale del PC: sin comprimir
+    frame_id: "camara_cenital"
+    fps: 15.0
+    ancho: 1280
+    alto: 720
+
+percepcion:
+  ros__parameters:
+    color_frente: "azul"           # circulo delantero (diagrama de la Entrega 2)
+    # Rangos HSV de OpenCV (H 0-180, S y V 0-255). Son los del simulador: RECALIBRAR con la
+    # camara y la luz reales (herramientas/ver_hsv.py).
+    hsv_amarillo_bajo: [20, 100, 100]
+    hsv_amarillo_alto: [30, 255, 255]
+    hsv_azul_bajo: [110, 200, 100]
+    hsv_azul_alto: [120, 255, 255]
+    hsv_rojo_bajo: [160, 100, 100]
+    hsv_rojo_alto: [180, 255, 255]
+    hsv_rojo_extra_bajo: [0, 100, 100]   # el rojo tambien aparece con H cercano a 0
+    hsv_rojo_extra_alto: [10, 255, 255]
+    area_minima: 20.0              # px^2  (revisar con la camara real: depende de la altura de la camara)
+    area_maxima: 3000.0            # px^2 (descarta manchas grandes del mismo color, p. ej. un arco azul)
+    ignorar_x_menor: 0
+    escala_depuracion: 0.5
+    mostrar_ventana: false
+    imprimir_consola: true
+    # Paralaje: el techo del Futbot 2000 (circulos) esta a 0.15 m, mas cerca de la camara que el piso,
+    # y se ve desplazado hacia afuera del centro de la imagen. Se corrige al plano del piso.
+    corregir_paralaje: true
+    altura_camara: 1.2             # m  MEDIR: altura real de la camara cenital sobre el piso
+    altura_marcador: 0.150         # m: altura del marcador (circulos) sobre el piso, en el techo del robot
+    altura_pelota: 0.0213          # m: centro de la pelota de golf
+
+controlador:
+  ros__parameters:
+    rutina: "detenido"
+    frecuencia: 20.0
+    timeout_datos: 0.5
+    # PID de orientacion: entrada error en grados -> salida rad/s
+    kp_ang: 0.05
+    ki_ang: 0.0
+    kd_ang: 0.003
+    w_max: 2.5
+    # PID de avance: entrada error en px -> salida m/s
+    kp_lin: 0.0012
+    ki_lin: 0.0
+    kd_lin: 0.0
+    v_max: 0.15
+    tol_ang: 4.0
+    w_quieto: 0.25
+    tol_dist: 8.0
+    v_quieto: 0.012
+    angulo_realinear: 35.0
+    distancia_parada: 85.0         # px del centro del robot a la pelota al detenerse (sin tocarla)
+    distancia_preparacion: 110.0
+    distancia_golpe: 220.0
+    tol_preparacion: 15.0
+    v_empuje: 0.12
+    v_golpe: 0.35
+    duracion_golpe: 3.0            # s maximo en la carrera hacia la pelota
+    distancia_golpe_recto: 100.0   # px: en el tramo final el golpe va recto (le pega de frente)
+    # golpear_al_arco con tolerancia: tira si el golpe mandaria la pelota al arco, sin buscar el tiro perfecto
+    semiancho_arco: 90.0           # px: la recta robot->pelota debe cruzar el arco a menos de esto del centro
+    distancia_min_tiro: 60.0       # px
+    tol_preparacion_golpe: 40.0    # px: llegar asi de cerca del punto de tiro basta
+    tiempo_max_preparar: 6.0       # s: si no llega, tira igual desde donde este
+    tol_apuntar: 8.0               # grados
+    tiempo_max_apuntar: 1.5        # s: si oscila al apuntar, golpea igual
+    tiempo_pelota_oculta: 2.0      # s: si el robot tapa la pelota, sigue hacia la ultima posicion vista
+    tiempo_frenar: 0.6             # s de pausa despues de cada golpe
+    desplazamiento_golpe: 60.0
+    radio_gol: 70.0
+    # Cancha en px de la camara cenital. Son los del SIMULADOR: medirlos en la imagen real
+    centro: [640.0, 360.0]
+    arco_enemigo: [1215.0, 360.0]
+    arco_propio: [70.0, 360.0]
+    limite_x: [30.0, 1250.0]
+    limite_y: [70.0, 652.0]
+    fraccion_defensa: 0.3
+    tol_defensa: 20.0
+
+visor:
+  ros__parameters:
+    topic: "/camara_frontal/image_raw/compressed"   # la camara frontal (JPEG) que publica la Raspberry
+    escala: 1.0
+
+demo_cmd:
+  ros__parameters:
+    velocidad: 0.08                # m/s
+    giro: 1.0                      # rad/s
+    duracion: 2.0                  # s por tramo
+
+teclado:
+  ros__parameters:
+    paso_v: 0.03
+    paso_w: 0.3
+    v_max: 0.25
+    w_max: 2.0
+    potencia_rodillo: 80.0
+
+# ============================ Raspberry Pi 4 (en el robot) ============================
+puente_pico:
+  ros__parameters:
+    ip_pico: "172.20.10.12"        # IP de la Pico W en la zona Wi-Fi (= IP_FIJA de secretos.py en la Pico)
+                                   # Con la Pico en modo "ap" (red FutBot_1): "192.168.4.1"
+    puerto_pico: 8080
+    hz_envio: 20.0                 # lineas por segundo a la Pico (su watchdog corta a los 500 ms)
+    timeout_cmd_vel: 0.5           # s sin /cmd_vel -> velocidad cero
+    radio_rueda: 0.0222            # m (CAD del Futbot 2000; confirmar con una regla)
+    semi_distancia_ruedas: 0.0708  # m: mitad de la distancia entre los centros de las ruedas (CAD)
+    # Recta RPM -> % de PWM (lazo abierto). MEDIR con herramientas/calibrar_velocidad.py:
+    rpm_max: 120.0                 # RPM de la rueda (en el piso) con duty_max
+    duty_max: 60.0                 # % tope de las ruedas (el WASD del equipo llega a 35 + 25 = 60)
+    duty_min: 25.0                 # % con el que la rueda empieza a girar (zona muerta de los N20)
+    rpm_zona_muerta: 2.0
+    rampa_duty: 6.0                # % por ciclo de 50 ms (como RAMP del WASD)
+    trim_izq: 1.0                  # si avanza ladeado, bajar la rueda rapida de a 0.03 (como TRIM_L/TRIM_R)
+    trim_der: 1.0
+    ciclos_patada: 3               # ciclos con sol=1 (la Pico patea en el flanco 0 -> 1)
+
+# camara_frontal: la usan los DOS tipos de camara (robot.launch.py camara:=csi | usb).
+# Cada nodo toma sus parametros e ignora los del otro.
+camara_frontal:
+  ros__parameters:
+    frame_id: "camara_frontal"
+    # --- camara:=csi  -> camera_node de camera_rpil_ros (Camera Module 2, imx219) ---
+    width: 640
+    height: 480
+    format: "BGR888"               # el mismo que funciona en FutBot2000B
+    jpeg_quality: 60               # para /camara_frontal/image_raw/compressed (lo que ve el PC)
+    # --- camara:=usb  -> camara_usb.py (camara USB, p. ej. Innomaker) ---
+    dispositivo: "0"
+    topic: "/camara_frontal/image_raw/compressed"
+    comprimir: true                # viaja por Wi-Fi al PC: en JPEG
+    calidad_jpeg: 60
+    fps: 10.0
+    ancho: 640
+    alto: 480

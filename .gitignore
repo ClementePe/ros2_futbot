@@ -1,0 +1,7 @@
+fork_equipo/pico/secretos.py
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+install/
+log/
